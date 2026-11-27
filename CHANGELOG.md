@@ -4,6 +4,48 @@ All notable changes to **CIDM** are documented in this release note.
 
 ---
 
+## [v1.0.4] - 2026-11-27
+
+### ✨ New Features & UI/UX Improvements
+
+- **Multi-Select Checkboxes for Downloads (`ui.py`):**
+  - Added per-row checkboxes on the download list so multiple downloads can be checked and acted on together (**Resume**, **Pause**, **Delete**, **Move to Queue**, **Redownload**).
+  - Added **Check All Visible** and **Uncheck All** actions to the table context menu.
+- **Toolbar, Shortcuts & Search Polish (`ui.py`):**
+  - Right-aligned the search bar with an expanding spacer, widened it to `185px`, and added `Ctrl+F` to focus and select the search input.
+  - Added `Ctrl+B` shortcut for **Toggle Sidebar**, `Delete` shortcut for **Delete**, descriptive tooltips on all toolbar actions, and contextual empty-state messages when filtering by search query.
+- **Sync Queue Filter Fix (`ui.py`):**
+  - Fixed the `"que ue:Synchronization Queue"` typo so clicking **Sync Queue** in the sidebar filters the queue properly.
+
+### 🛠️ Bug Fixes & Stability
+
+- **Updater Missing Imports & Zip-Slip Protection (`updater.py`):**
+  - Added missing `urllib.parse` and `hashlib` imports in `UpdateDownloadWorker.run()` (which previously caused `NameError` during update downloads).
+  - Replaced prefix-based path validation with `os.path.commonpath()` and added `_safe_extract_zip()` to validate ZIP member paths before extraction.
+- **`.torrent` File Interception & Probing (`engine.py`, `grabber.py`, `ui.py`, extensions):**
+  - Fixed fast-download interception race in `background.js` by caching recent bridge ping verification and immediately pausing downloads on `onCreated` fallback so small `.torrent` files don't finish before cancellation.
+  - Fixed `probe_url()` Range-rejection fallback (`400`/`403`/`405`/`416`) to always retry with a plain `GET` even when `HEAD` succeeded without `Content-Length`.
+  - Excluded `.torrent` from `is_media_url()` so `.torrent` URLs are never routed to `yt-dlp`, and added `.torrent` to the clipboard monitor and Site Grabber `archives` preset.
+- **Download Engine Fixes (`engine.py`):**
+  - Fixed `TypeError` in `DownloadTask._single_worker()` when `Content-Length` is missing (`self.file_size = 0`, `end = -1` instead of `None`).
+  - Updated `_single_worker()` to use `create_bound_session()` with route fallback on bind/route errors.
+  - Closed active HTTP responses immediately in `DownloadTask.cancel()` for instant cancellation.
+  - Updated `MediaDownloadTask._run_ffmpeg_stream()` to set `filename`, `file_size`, and `downloaded` under lock before `Status.COMPLETED` and Mark-of-the-Web tagging.
+  - Validated full PKCS#7 padding bytes in `HlsDownloadTask._decrypt()`.
+- **Extension Auth Token Refresh & Clean Shutdown (`background.js`, `server.py`, `ui.py`):**
+  - Added `401` retry with `bridge_config.json` token reload in `background.js` when the desktop app restarts.
+  - Recorded the actual bound ephemeral port in `BridgeServer.start()` (`self._httpd.server_address[1]`).
+  - Emitted `app.aboutToQuit` in `MainWindow.quit_app()` before `os._exit(0)` so `server.stop()` cleans up `bridge_port.json`.
+- **UI Action Fixes (`ui.py`):**
+  - Fixed `redownload_selected()` to wait for active worker threads to close file handles before deleting files and to reset `_reuse_existing`.
+  - Fixed double-clicking a completed row to open only that row's file rather than all checked rows.
+
+### 🧪 Testing
+
+- Added `tests/test_core.py` with 10 unit tests covering `engine`, `updater`, `server`, and `grabber`.
+
+---
+
 ## [v1.0.3] - 2026-11-20
 
 ### 🚀 Highlights & New Features

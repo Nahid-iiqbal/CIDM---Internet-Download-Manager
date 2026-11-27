@@ -26,10 +26,11 @@ function isBridgeUrl(url) {
 
 let bridgeToken = "";
 
-async function loadBridgeToken() {
-  if (bridgeToken) return bridgeToken;
+async function loadBridgeToken(forceReload = false) {
+  if (bridgeToken && !forceReload) return bridgeToken;
+  if (forceReload) bridgeToken = "";
   try {
-    const res = await fetch(chrome.runtime.getURL("bridge_config.json"));
+    const res = await fetch(chrome.runtime.getURL("bridge_config.json"), { cache: "no-store" });
     if (res.ok) {
       const cfg = await res.json();
       if (cfg && cfg.token) {
@@ -41,7 +42,7 @@ async function loadBridgeToken() {
       }
     }
   } catch (_e) {}
-  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+  if (!forceReload && typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
     try {
       const data = await chrome.storage.local.get("bridgeToken");
       if (data && data.bridgeToken) {
@@ -53,8 +54,8 @@ async function loadBridgeToken() {
   return "";
 }
 
-async function getAuthHeaders() {
-  const token = await loadBridgeToken();
+async function getAuthHeaders(forceReload = false) {
+  const token = await loadBridgeToken(forceReload);
   const headers = { "Content-Type": "application/json" };
   if (token) {
     headers["X-CIDM-Token"] = token;
@@ -188,14 +189,23 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 
 async function isDesktopAppRunning() {
+  const now = Date.now();
+  if (now - lastVerifiedBridgeTime < 3000) {
+    return true;
+  }
   const bridge = await getBridgeUrl();
+  if (Date.now() - lastVerifiedBridgeTime < 3000) {
+    return true;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1200);
   try {
     const res = await fetch(`${bridge}/ping`, { signal: controller.signal, cache: "no-store" });
     if (!res.ok) return false;
     const data = await res.json().catch(() => null);
-    return data && data.status === "ok" && data.app === "CIDM";
+    const ok = Boolean(data && data.status === "ok" && data.app === "CIDM");
+    if (ok) lastVerifiedBridgeTime = Date.now();
+    return ok;
   } catch (_err) {
     return false;
   } finally {
@@ -214,6 +224,7 @@ function safeName(title) {
 function isGenericFilename(name) {
   if (!name) return true;
   const s = String(name).trim().toLowerCase();
+  if (s.endsWith(".torrent")) return false;
   const base = s.split(".")[0];
   const ext = s.includes(".") ? s.split(".").pop() : "";
   if (["download", "file", "view", "uc", "open", "index", "export", "stream", "get", "media"].includes(base)) {
@@ -250,12 +261,20 @@ async function sendToDesktop(payload) {
     payload.url = normalizeDownloadUrl(payload.url);
   }
   const bridge = await getBridgeUrl();
-  const headers = await getAuthHeaders();
-  const res = await fetch(`${bridge}/add-download`, {
+  let headers = await getAuthHeaders();
+  let res = await fetch(`${bridge}/add-download`, {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
   });
+  if (res.status === 401) {
+    headers = await getAuthHeaders(true);
+    res = await fetch(`${bridge}/add-download`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+  }
   if (!res.ok) throw new Error(`Desktop app returned HTTP ${res.status}`);
 }
 
@@ -534,8 +553,21 @@ async function handleBrowserDownloadItem(item, suggest) {
       return;
     }
 
+    // Pause immediately when using onCreated fallback so tiny files (e.g. .torrent)
+    // don't finish downloading before the desktop bridge check completes.
+    let pausedByUs = false;
+    if (!suggest && chrome.downloads && chrome.downloads.pause) {
+      try {
+        await chrome.downloads.pause(item.id);
+        pausedByUs = true;
+      } catch (_e) {}
+    }
+
     const running = await isDesktopAppRunning();
     if (!running) {
+      if (pausedByUs && chrome.downloads && chrome.downloads.resume) {
+        try { await chrome.downloads.resume(item.id); } catch (_e) {}
+      }
       if (suggest) suggest();
       return;
     }
@@ -553,6 +585,11 @@ async function handleBrowserDownloadItem(item, suggest) {
     let cleanFilename = "";
     if (item.filename) {
       cleanFilename = item.filename.split(/[/\\]/).pop();
+    }
+    const isTorrentMime = (item.mime || "").toLowerCase().includes("bittorrent") || (item.mime || "").toLowerCase().includes("torrent");
+    if (isTorrentMime && !cleanFilename.toLowerCase().endsWith(".torrent")) {
+      const base = cleanFilename ? cleanFilename.replace(/\.[^/.]+$/, "") : "download";
+      cleanFilename = `${base}.torrent`;
     }
     if (isGenericFilename(cleanFilename)) {
       try {
@@ -656,18 +693,27 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       } catch (_e) {}
 
       const bridge = await getBridgeUrl();
-      const headers = await getAuthHeaders();
-      await fetch(`${bridge}/add-batch`, {
+      let headers = await getAuthHeaders();
+      const batchBody = JSON.stringify({
+        urls: extractedUrls,
+        referer: tab.url || "",
+        cookies,
+        user_agent: navigator.userAgent,
+        page_title: tab.title || "",
+      });
+      let batchRes = await fetch(`${bridge}/add-batch`, {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          urls: extractedUrls,
-          referer: tab.url || "",
-          cookies,
-          user_agent: navigator.userAgent,
-          page_title: tab.title || "",
-        }),
+        body: batchBody,
       });
+      if (batchRes.status === 401) {
+        headers = await getAuthHeaders(true);
+        await fetch(`${bridge}/add-batch`, {
+          method: "POST",
+          headers,
+          body: batchBody,
+        });
+      }
     } catch (err) {
       console.warn("Failed to extract and send batch links:", err);
     }

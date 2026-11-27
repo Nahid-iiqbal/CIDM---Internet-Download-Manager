@@ -45,6 +45,7 @@ from PySide6.QtGui import (  # type: ignore[import-not-found]
     QPen,
     QPixmap,
     QPolygonF,
+    QShortcut,
 )
 from PySide6.QtWidgets import (  # type: ignore[import-not-found]
     QAbstractItemView,
@@ -70,6 +71,7 @@ from PySide6.QtWidgets import (  # type: ignore[import-not-found]
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QSplitter,
     QStatusBar,
@@ -1326,14 +1328,18 @@ def sync_extension_files(browser_type: str = "all") -> str:
             # Write bridge_config.json with auth token if available
             try:
                 from pathlib import Path
-                appdata = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
+                appdata = os.environ.get("LOCALAPPDATA") or os.environ.get(
+                    "APPDATA") or str(Path.home())
                 port_file = Path(appdata) / "CIDM" / "bridge_port.json"
                 if port_file.is_file():
                     p_info = json.loads(port_file.read_text(encoding="utf-8"))
-                    cfg_text = json.dumps({"token": p_info.get("token", ""), "port": p_info.get("port", 9632)})
-                    (Path(dst) / "bridge_config.json").write_text(cfg_text, encoding="utf-8")
+                    cfg_text = json.dumps({"token": p_info.get(
+                        "token", ""), "port": p_info.get("port", 9632)})
+                    (Path(dst) / "bridge_config.json").write_text(cfg_text,
+                                                                  encoding="utf-8")
                     if "chromium" in b_type.lower() or "chrome" in b_type.lower():
-                        legacy_cfg = Path(os.path.expanduser("~")) / ".cidm" / "extension" / "bridge_config.json"
+                        legacy_cfg = Path(os.path.expanduser(
+                            "~")) / ".cidm" / "extension" / "bridge_config.json"
                         legacy_cfg.write_text(cfg_text, encoding="utf-8")
             except Exception:
                 pass
@@ -1351,7 +1357,8 @@ def test_bridge_connection() -> tuple[bool, str]:
     try:
         from pathlib import Path
         import urllib.request
-        appdata = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
+        appdata = os.environ.get("LOCALAPPDATA") or os.environ.get(
+            "APPDATA") or str(Path.home())
         port_file = Path(appdata) / "CIDM" / "bridge_port.json"
         port = 9632
         token = ""
@@ -1360,7 +1367,8 @@ def test_bridge_connection() -> tuple[bool, str]:
             port = int(data.get("port") or 9632)
             token = str(data.get("token") or "")
 
-        req = urllib.request.Request(f"http://127.0.0.1:{port}/ping", method="GET")
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/ping", method="GET")
         with urllib.request.urlopen(req, timeout=1.0) as resp:
             if resp.status == 200:
                 info = json.loads(resp.read(4096).decode("utf-8", "replace"))
@@ -1773,7 +1781,8 @@ class FirstRunExtensionDialog(QDialog):
         self.setModal(True)
         self.ext_dir = sync_extension_files("all")
         self.app_settings = dict(settings or {})
-        self.save_dir = str(self.app_settings.get("save_dir") or default_download_dir())
+        self.save_dir = str(self.app_settings.get(
+            "save_dir") or default_download_dir())
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 20, 20, 20)
@@ -1873,8 +1882,10 @@ class FirstRunExtensionDialog(QDialog):
         gb_test = QGroupBox("3. Verify Connection")
         gb_t_lay = QHBoxLayout(gb_test)
         gb_t_lay.setSpacing(10)
-        self.lbl_bridge_status = QLabel("Click 'Test Bridge Connection' to verify local pairing.")
-        self.lbl_bridge_status.setStyleSheet("color: #9aa0aa; font-size: 8.5pt;")
+        self.lbl_bridge_status = QLabel(
+            "Click 'Test Bridge Connection' to verify local pairing.")
+        self.lbl_bridge_status.setStyleSheet(
+            "color: #9aa0aa; font-size: 8.5pt;")
         btn_test_bridge = QPushButton("Test Bridge Connection")
         btn_test_bridge.setAutoDefault(False)
         btn_test_bridge.clicked.connect(self._test_bridge)
@@ -1912,10 +1923,12 @@ class FirstRunExtensionDialog(QDialog):
         ok, msg = test_bridge_connection()
         if ok:
             self.lbl_bridge_status.setText(f"✓ {msg}")
-            self.lbl_bridge_status.setStyleSheet("color: #57ab5a; font-weight: 600; font-size: 8.5pt;")
+            self.lbl_bridge_status.setStyleSheet(
+                "color: #57ab5a; font-weight: 600; font-size: 8.5pt;")
         else:
             self.lbl_bridge_status.setText(f"○ {msg}")
-            self.lbl_bridge_status.setStyleSheet("color: #e6c875; font-weight: 500; font-size: 8.5pt;")
+            self.lbl_bridge_status.setStyleSheet(
+                "color: #e6c875; font-weight: 500; font-size: 8.5pt;")
 
     def _install_browser(self, b_info: Dict[str, str]):
         launch_browser_for_extension_install(
@@ -2342,7 +2355,8 @@ class SettingsDialog(QDialog):
         lay.addWidget(self.cb_categorize)
 
         # Watch Folder Section
-        gb_watch = QGroupBox("Watch Folder (Auto-queue URLs from dropped files)")
+        gb_watch = QGroupBox(
+            "Watch Folder (Auto-queue URLs from dropped files)")
         gb_watch_lay = QVBoxLayout(gb_watch)
         gb_watch_lay.setSpacing(8)
 
@@ -2364,13 +2378,15 @@ class SettingsDialog(QDialog):
         watch_dir_box.addWidget(btn_browse_watch)
         gb_watch_lay.addLayout(watch_dir_box)
 
-        self.cb_watch_autostart = QCheckBox("Automatically start downloads when detected")
+        self.cb_watch_autostart = QCheckBox(
+            "Automatically start downloads when detected")
         self.cb_watch_autostart.setChecked(
             bool(self.settings.get("watch_folder_autostart", True))
         )
         gb_watch_lay.addWidget(self.cb_watch_autostart)
 
-        self.cb_watch_delete = QCheckBox("Delete processed text files (otherwise renames to .processed)")
+        self.cb_watch_delete = QCheckBox(
+            "Delete processed text files (otherwise renames to .processed)")
         self.cb_watch_delete.setChecked(
             bool(self.settings.get("watch_folder_delete_file", False))
         )
@@ -3045,8 +3061,10 @@ def check_double_extension(name: str) -> Optional[str]:
     """Detect deceptive double extensions (e.g. document.pdf.exe or invoice.docx.vbs)."""
     if not name or "." not in name:
         return None
-    dangerous_exts = {".exe", ".bat", ".cmd", ".msi", ".vbs", ".scr", ".js", ".wsf", ".hta", ".pif"}
-    doc_exts = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png", ".zip", ".rar", ".txt", ".mp4", ".mp3"}
+    dangerous_exts = {".exe", ".bat", ".cmd", ".msi",
+                      ".vbs", ".scr", ".js", ".wsf", ".hta", ".pif"}
+    doc_exts = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+                ".jpg", ".jpeg", ".png", ".zip", ".rar", ".txt", ".mp4", ".mp3"}
     parts = name.lower().split(".")
     if len(parts) >= 3:
         outer = "." + parts[-1]
@@ -5350,6 +5368,7 @@ class MainWindow(QMainWindow):
         self.tasks: Dict[int, DownloadTask] = {}
         self._pending_requests: List[dict] = []
         self._dialog_active = False
+        self._updating_table = False
 
         self.queues_config = dict(
             self.app_settings.get(
@@ -5448,24 +5467,40 @@ class MainWindow(QMainWindow):
         tb.setIconSize(QSize(16, 16))
         tb.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
 
-        def act(text: str, icon_kind: str, slot, icon_only: bool = False):
+        def act(
+            text: str,
+            icon_kind: str,
+            slot,
+            icon_only: bool = False,
+            tooltip: str = "",
+            shortcut: Optional[str] = None,
+        ):
             a = QAction(
                 make_vector_icon(icon_kind, "#e6e8ec", 16), text, self
             )
+            if tooltip:
+                a.setToolTip(tooltip)
+            if shortcut:
+                a.setShortcut(QKeySequence(shortcut))
             a.triggered.connect(slot)
             self._toolbar_actions.append((a, icon_kind))
             if icon_only:
                 btn = QToolButton()
                 btn.setDefaultAction(a)
                 btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-                btn.setToolTip(text)
+                btn.setToolTip(tooltip or text)
                 tb.addWidget(btn)
             else:
                 tb.addAction(a)
             return a
 
         self.act_toggle_sidebar = act(
-            "Toggle Sidebar", "menu", self.toggle_sidebar, icon_only=True
+            "Toggle Sidebar",
+            "menu",
+            self.toggle_sidebar,
+            icon_only=True,
+            tooltip="Toggle Sidebar (Ctrl+B)",
+            shortcut="Ctrl+B",
         )
         tb.addSeparator()
 
@@ -5484,36 +5519,63 @@ class MainWindow(QMainWindow):
         tb.addWidget(btn_add)
 
         tb.addSeparator()
-        self.act_resume = act("Resume", "resume", self.resume_selected)
-        self.act_pause = act("Pause", "pause", self.pause_selected)
-        self.act_pause_all = act("Pause All", "pause_all", self.pause_all)
-        self.act_delete = act("Delete", "delete", self.delete_selected)
+        self.act_resume = act(
+            "Resume", "resume", self.resume_selected,
+            tooltip="Resume selected downloads",
+        )
+        self.act_pause = act(
+            "Pause", "pause", self.pause_selected,
+            tooltip="Pause selected downloads",
+        )
+        self.act_pause_all = act(
+            "Pause All", "pause_all", self.pause_all,
+            tooltip="Pause all active downloads",
+        )
+        self.act_delete = act(
+            "Delete", "delete", self.delete_selected,
+            tooltip="Delete selected downloads (Del)",
+            shortcut="Delete",
+        )
 
         tb.addSeparator()
         self.act_batch = act(
-            "Batch", "batch", lambda: self.open_batch_download()
+            "Batch", "batch", lambda: self.open_batch_download(),
+            tooltip="Batch download from URL list or pattern",
         )
         self.act_grabber = act(
-            "Grabber", "grabber", self.open_site_grabber
+            "Grabber", "grabber", self.open_site_grabber,
+            tooltip="Site Grabber — spider a webpage for media & files",
         )
         self.act_scheduler = act(
-            "Scheduler", "scheduler", self.open_scheduler
+            "Scheduler", "scheduler", self.open_scheduler,
+            tooltip="Configure scheduled download queues",
         )
         self.act_drop_target = act(
-            "Drop Target", "drop_target", self.toggle_drop_target
+            "Drop Target", "drop_target", self.toggle_drop_target,
+            tooltip="Toggle floating drag-and-drop target",
         )
 
-        tb.addSeparator()
+        spacer = QWidget()
+        spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        tb.addWidget(spacer)
 
         self.search_edit = QLineEdit()
         self.search_edit.setObjectName("navSearchEdit")
-        self.search_edit.setPlaceholderText("Search...")
+        self.search_edit.setPlaceholderText("Search downloads... (Ctrl+F)")
         self.search_edit.setClearButtonEnabled(True)
-        self.search_edit.setFixedWidth(150)
+        self.search_edit.setFixedWidth(185)
         self.search_edit.textChanged.connect(self._on_search_text_changed)
         tb.addWidget(self.search_edit)
 
+        self._shortcut_search = QShortcut(QKeySequence("Ctrl+F"), self)
+        self._shortcut_search.activated.connect(self._focus_search)
+
         self.addToolBar(tb)
+
+    def _focus_search(self):
+        if hasattr(self, "search_edit"):
+            self.search_edit.setFocus()
+            self.search_edit.selectAll()
 
     def _build_central(self):
         # Collapsible Sidebar Container (Categories + Pinned Settings at bottom)
@@ -5648,6 +5710,7 @@ class MainWindow(QMainWindow):
         )
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.table.itemSelectionChanged.connect(self.refresh)
+        self.table.itemChanged.connect(self._on_table_item_changed)
         self.table.cellDoubleClicked.connect(self._on_cell_double_clicked)
 
         # Subtle centered empty-state hint inside the table
@@ -5820,6 +5883,14 @@ class MainWindow(QMainWindow):
                 visible_count += 1
 
         if hasattr(self, "empty_label"):
+            if query:
+                self.empty_label.setText(
+                    f'No downloads matching "{query}"\nClear search or switch category'
+                )
+            else:
+                self.empty_label.setText(
+                    "No downloads in this view\nClick  + Add URL  or drag & drop links anywhere here"
+                )
             self._reposition_empty_label()
             self.empty_label.setVisible(visible_count == 0)
 
@@ -5863,7 +5934,20 @@ class MainWindow(QMainWindow):
                 return r
         return -1
 
+    def _checked_tasks(self) -> List[DownloadTask]:
+        out = []
+        for r in range(self.table.rowCount()):
+            it = self.table.item(r, 0)
+            if it is not None and it.checkState() == Qt.CheckState.Checked:
+                t = self.tasks.get(it.data(Qt.ItemDataRole.UserRole))
+                if t is not None:
+                    out.append(t)
+        return out
+
     def _selected_tasks(self) -> List[DownloadTask]:
+        checked = self._checked_tasks()
+        if checked:
+            return checked
         rows = sorted({i.row() for i in self.table.selectedIndexes()})
         out = []
         for r in rows:
@@ -5874,6 +5958,26 @@ class MainWindow(QMainWindow):
                     out.append(t)
         return out
 
+    def _on_table_item_changed(self, item: QTableWidgetItem):
+        if getattr(self, "_updating_table", False):
+            return
+        if item is not None and item.column() == 0:
+            self.refresh()
+
+    def set_all_visible_checked(self, checked: bool):
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+        self._updating_table = True
+        try:
+            for r in range(self.table.rowCount()):
+                if checked and self.table.isRowHidden(r):
+                    continue
+                it = self.table.item(r, 0)
+                if it is not None:
+                    it.setCheckState(state)
+        finally:
+            self._updating_table = False
+        self.refresh()
+
     def _make_bar(self) -> QProgressBar:
         bar = QProgressBar()
         bar.setRange(0, 1000)
@@ -5882,34 +5986,40 @@ class MainWindow(QMainWindow):
         return bar
 
     def _add_task_row(self, task: DownloadTask):
-        self.tasks[task.id] = task
-        row = self.table.rowCount()
-        self.table.insertRow(row)
-        name = QTableWidgetItem(
-            task.filename or filename_from_url(task.url) or task.url
-        )
-        name.setData(Qt.ItemDataRole.UserRole, task.id)
-        name.setToolTip(task.url)
-        self.table.setItem(row, 0, name)
+        self._updating_table = True
+        try:
+            self.tasks[task.id] = task
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            name = QTableWidgetItem(
+                task.filename or filename_from_url(task.url) or task.url
+            )
+            name.setFlags(name.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            name.setCheckState(Qt.CheckState.Unchecked)
+            name.setData(Qt.ItemDataRole.UserRole, task.id)
+            name.setToolTip(task.url)
+            self.table.setItem(row, 0, name)
 
-        col_alignments = {
-            1: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            2: Qt.AlignmentFlag.AlignCenter,
-            4: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            5: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-        }
-        for col, align in col_alignments.items():
-            it = QTableWidgetItem("")
-            it.setTextAlignment(align)
-            self.table.setItem(row, col, it)
+            col_alignments = {
+                1: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                2: Qt.AlignmentFlag.AlignCenter,
+                4: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                5: Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            }
+            for col, align in col_alignments.items():
+                it = QTableWidgetItem("")
+                it.setTextAlignment(align)
+                self.table.setItem(row, col, it)
 
-        wrap = QWidget()
-        wl = QHBoxLayout(wrap)
-        wl.setContentsMargins(6, 0, 6, 0)
-        wl.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-        wl.addWidget(self._make_bar())
-        self.table.setCellWidget(row, 3, wrap)
-        self.table.setRowHeight(row, 32)
+            wrap = QWidget()
+            wl = QHBoxLayout(wrap)
+            wl.setContentsMargins(6, 0, 6, 0)
+            wl.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+            wl.addWidget(self._make_bar())
+            self.table.setCellWidget(row, 3, wrap)
+            self.table.setRowHeight(row, 32)
+        finally:
+            self._updating_table = False
         self._apply_category_filter()
 
     def _remove_task_row(self, tid: int):
@@ -5942,86 +6052,90 @@ class MainWindow(QMainWindow):
         total_speed = 0.0
         active_downloads = 0
 
-        for tid, task in list(self.tasks.items()):
-            row = self._row_for(tid)
-            if row < 0 or self.table.cellWidget(row, 3) is None:
-                continue
-            s = task.snapshot()
-            status = s["status"]
+        self._updating_table = True
+        try:
+            for tid, task in list(self.tasks.items()):
+                row = self._row_for(tid)
+                if row < 0 or self.table.cellWidget(row, 3) is None:
+                    continue
+                s = task.snapshot()
+                status = s["status"]
 
-            if status in Status.ACTIVE:
-                active_downloads += 1
-            if status == Status.DOWNLOADING:
-                total_speed += float(s.get("speed") or 0.0)
+                if status in Status.ACTIVE:
+                    active_downloads += 1
+                if status == Status.DOWNLOADING:
+                    total_speed += float(s.get("speed") or 0.0)
 
-            # Completion notification
-            if status == Status.COMPLETED:
-                if tid not in self._completed_notified_ids:
-                    self._completed_notified_ids.add(tid)
-                    if (
-                        notify
-                        and hasattr(self, "tray_icon")
-                        and self.tray_icon.isVisible()
-                    ):
-                        name = task.filename or "Download"
-                        self.tray_icon.showMessage(
-                            "Download Complete",
-                            f"{name} has finished downloading.",
-                            QSystemTrayIcon.MessageIcon.Information,
-                            4000,
-                        )
+                # Completion notification
+                if status == Status.COMPLETED:
+                    if tid not in self._completed_notified_ids:
+                        self._completed_notified_ids.add(tid)
+                        if (
+                            notify
+                            and hasattr(self, "tray_icon")
+                            and self.tray_icon.isVisible()
+                        ):
+                            name = task.filename or "Download"
+                            self.tray_icon.showMessage(
+                                "Download Complete",
+                                f"{name} has finished downloading.",
+                                QSystemTrayIcon.MessageIcon.Information,
+                                4000,
+                            )
 
-            self._set_text(
-                self.table.item(row, 0),
-                s["filename"] or filename_from_url(s["url"]) or s["url"],
-            )
-            size_txt = format_size(s["file_size"]) if s["file_size"] else "-"
-            if (
-                s.get("unit") == "segments"
-                and s["file_size"]
-                and status != Status.COMPLETED
-            ):
-                size_txt = "~" + size_txt
-            self._set_text(self.table.item(row, 1), size_txt)
+                self._set_text(
+                    self.table.item(row, 0),
+                    s["filename"] or filename_from_url(s["url"]) or s["url"],
+                )
+                size_txt = format_size(s["file_size"]) if s["file_size"] else "-"
+                if (
+                    s.get("unit") == "segments"
+                    and s["file_size"]
+                    and status != Status.COMPLETED
+                ):
+                    size_txt = "~" + size_txt
+                self._set_text(self.table.item(row, 1), size_txt)
 
-            status_item = self.table.item(row, 2)
-            self._set_text(status_item, status)
-            status_item.setToolTip(
-                s["error"] if status == Status.ERROR else ""
-            )
-            color_hex = badge_colors.get(
-                status, "#1f2937" if is_light else "#e6e8ec"
-            )
-            status_item.setForeground(QBrush(QColor(color_hex)))
+                status_item = self.table.item(row, 2)
+                self._set_text(status_item, status)
+                status_item.setToolTip(
+                    s["error"] if status == Status.ERROR else ""
+                )
+                color_hex = badge_colors.get(
+                    status, "#1f2937" if is_light else "#e6e8ec"
+                )
+                status_item.setForeground(QBrush(QColor(color_hex)))
 
-            downloading = status == Status.DOWNLOADING
-            self._set_text(
-                self.table.item(row, 4), s["speed_str"] if downloading else ""
-            )
-            self._set_text(
-                self.table.item(row, 5), s["eta_str"] if downloading else ""
-            )
+                downloading = status == Status.DOWNLOADING
+                self._set_text(
+                    self.table.item(row, 4), s["speed_str"] if downloading else ""
+                )
+                self._set_text(
+                    self.table.item(row, 5), s["eta_str"] if downloading else ""
+                )
 
-            bar: QProgressBar = self.table.cellWidget(row, 3).findChild(
-                QProgressBar
-            )
-            if downloading and s["file_size"] <= 0:
-                bar.setRange(0, 0)
-            else:
-                if bar.maximum() == 0:
-                    bar.setRange(0, 1000)
-                bar.setValue(int(s["percent"] * 10))
-                bar.setFormat(f"{s['percent']:.1f}%")
-            state = {
-                Status.COMPLETED: "done",
-                Status.ERROR: "error",
-                Status.PAUSED: "paused",
-                Status.PAUSING: "paused",
-            }.get(status, "")
-            if bar.property("state") != state:
-                bar.setProperty("state", state)
-                bar.style().unpolish(bar)
-                bar.style().polish(bar)
+                bar: QProgressBar = self.table.cellWidget(row, 3).findChild(
+                    QProgressBar
+                )
+                if downloading and s["file_size"] <= 0:
+                    bar.setRange(0, 0)
+                else:
+                    if bar.maximum() == 0:
+                        bar.setRange(0, 1000)
+                    bar.setValue(int(s["percent"] * 10))
+                    bar.setFormat(f"{s['percent']:.1f}%")
+                state = {
+                    Status.COMPLETED: "done",
+                    Status.ERROR: "error",
+                    Status.PAUSED: "paused",
+                    Status.PAUSING: "paused",
+                }.get(status, "")
+                if bar.property("state") != state:
+                    bar.setProperty("state", state)
+                    bar.style().unpolish(bar)
+                    bar.style().polish(bar)
+        finally:
+            self._updating_table = False
 
         if hasattr(self, "lbl_sb_summary"):
             total_tasks = len(self.tasks)
@@ -6200,16 +6314,22 @@ class MainWindow(QMainWindow):
             url=url,
             save_dir=self.save_dir,
             threads=self.thread_spin.value() if hasattr(self, "thread_spin") else 8,
-            selected_ips=self.get_enabled_ips() if hasattr(self, "get_enabled_ips") else None,
+            selected_ips=self.get_enabled_ips() if hasattr(
+                self, "get_enabled_ips") else None,
             proxy_pool=self.app_settings.get("proxy_pool", []),
-            proxy_pool_enabled=bool(self.app_settings.get("proxy_pool_enabled", False)),
-            proxy_pool_include_direct=bool(self.app_settings.get("proxy_pool_include_direct", True)),
-            auto_categorize=bool(self.app_settings.get("auto_categorize", True)),
-            conflict_action=str(self.app_settings.get("file_conflict", "Auto-rename")),
+            proxy_pool_enabled=bool(
+                self.app_settings.get("proxy_pool_enabled", False)),
+            proxy_pool_include_direct=bool(
+                self.app_settings.get("proxy_pool_include_direct", True)),
+            auto_categorize=bool(
+                self.app_settings.get("auto_categorize", True)),
+            conflict_action=str(self.app_settings.get(
+                "file_conflict", "Auto-rename")),
         )
         self._add_task_row(task)
         if autostart:
-            max_active = int(self.app_settings.get("max_concurrent_downloads", 3))
+            max_active = int(self.app_settings.get(
+                "max_concurrent_downloads", 3))
             active_count = sum(
                 1
                 for t in self.tasks.values()
@@ -6242,7 +6362,8 @@ class MainWindow(QMainWindow):
                 return
 
         autostart = bool(self.app_settings.get("watch_folder_autostart", True))
-        delete_file = bool(self.app_settings.get("watch_folder_delete_file", False))
+        delete_file = bool(self.app_settings.get(
+            "watch_folder_delete_file", False))
 
         try:
             entries = os.listdir(watch_path)
@@ -6474,12 +6595,12 @@ class MainWindow(QMainWindow):
         self.refresh()
 
     def _on_cell_double_clicked(self, row: int, col: int):
-        tasks = self._selected_tasks()
-        if not tasks:
+        it = self.table.item(row, 0)
+        t = self.tasks.get(it.data(Qt.ItemDataRole.UserRole)) if it is not None else None
+        if t is None:
             return
-        t = tasks[0]
         if t.status == Status.COMPLETED:
-            self.open_selected_file()
+            self._open_task_file(t)
         elif t.status in (Status.DOWNLOADING, Status.PROBING):
             t.pause()
             self.refresh()
@@ -6522,17 +6643,20 @@ class MainWindow(QMainWindow):
         self._schedule_queue()
         self.refresh()
 
+    def _open_task_file(self, t: DownloadTask):
+        p = t.path
+        if not os.path.exists(p) and not os.path.splitext(p)[1]:
+            for ext in (".mp4", ".m4a", ".mkv", ".webm"):
+                if os.path.exists(p + ext):
+                    p = p + ext
+                    break
+        if os.path.exists(p):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(p))
+
     def open_selected_file(self):
         for t in self._selected_tasks():
             if t.status == Status.COMPLETED:
-                p = t.path
-                if not os.path.exists(p) and not os.path.splitext(p)[1]:
-                    for ext in (".mp4", ".m4a", ".mkv", ".webm"):
-                        if os.path.exists(p + ext):
-                            p = p + ext
-                            break
-                if os.path.exists(p):
-                    QDesktopServices.openUrl(QUrl.fromLocalFile(p))
+                self._open_task_file(t)
 
     def open_selected_folder(self):
         tasks = self._selected_tasks()
@@ -6563,7 +6687,9 @@ class MainWindow(QMainWindow):
         if not tasks:
             return
         for t in tasks:
-            t.pause()
+            if t.is_active:
+                t.pause()
+                t.wait(timeout=2.0)
             t.delete_files()
             with t._lock:
                 t.segments = []
@@ -6571,6 +6697,7 @@ class MainWindow(QMainWindow):
                 setattr(t, "percent_from_hook", 0.0)
                 t.error = ""
                 t._file_created = False
+                t._reuse_existing = False
                 t.status = Status.QUEUED
             t.start()
         self.refresh()
@@ -6584,20 +6711,29 @@ class MainWindow(QMainWindow):
         act_res = menu.addAction("Resume", self.resume_selected)
         act_pau = menu.addAction("Pause", self.pause_selected)
         act_res.setEnabled(
-            task.status
-            in (Status.PAUSED, Status.QUEUED, Status.ERROR, Status.PAUSING)
+            any(
+                t.status in (Status.PAUSED, Status.QUEUED, Status.ERROR, Status.PAUSING)
+                for t in tasks
+            )
         )
         act_pau.setEnabled(
-            task.status
-            in (
-                Status.DOWNLOADING,
-                Status.PROBING,
-                Status.MERGING,
-                Status.EMBEDDING_SUBS,
-                Status.PAUSING,
+            any(
+                t.status
+                in (
+                    Status.DOWNLOADING,
+                    Status.PROBING,
+                    Status.MERGING,
+                    Status.EMBEDDING_SUBS,
+                    Status.PAUSING,
+                )
+                for t in tasks
             )
         )
         menu.addAction("Redownload from start", self.redownload_selected)
+        menu.addSeparator()
+        menu.addAction("Check All Visible", lambda: self.set_all_visible_checked(True))
+        if self._checked_tasks():
+            menu.addAction("Uncheck All", lambda: self.set_all_visible_checked(False))
         menu.addSeparator()
         menu.addAction(
             "Refresh Download Address",
@@ -6756,7 +6892,10 @@ class MainWindow(QMainWindow):
             t.wait(timeout=max(0.05, rem))
         if hasattr(self, "tray_icon") and self.tray_icon:
             self.tray_icon.hide()
-        QApplication.quit()
+        app = QApplication.instance()
+        if app is not None:
+            app.aboutToQuit.emit()
+            app.quit()
         os._exit(0)
 
     # ----- browser integration --------------------------------------------- #
@@ -7081,6 +7220,7 @@ class MainWindow(QMainWindow):
             ".doc",
             ".docx",
             ".epub",
+            ".torrent",
         )
         clean_url = text.split("?")[0].lower()
         is_cloud_url = any(

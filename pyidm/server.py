@@ -25,7 +25,8 @@ MAX_BODY_BYTES = 1024 * 1024
 MAX_BATCH_URLS = 5000
 MAX_URL_LENGTH = 8192
 APP_ID = "CIDM"
-ALLOWED_HOSTS = {f"127.0.0.1:{p}" for p in DEFAULT_PORTS} | {f"localhost:{p}" for p in DEFAULT_PORTS} | {"127.0.0.1", "localhost"}
+ALLOWED_HOSTS = {f"127.0.0.1:{p}" for p in DEFAULT_PORTS} | {
+    f"localhost:{p}" for p in DEFAULT_PORTS} | {"127.0.0.1", "localhost"}
 
 
 class BridgeSignals(QObject):
@@ -61,8 +62,10 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if origin and origin.startswith(("chrome-extension://", "moz-extension://", "extension://", "safari-web-extension://")):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-CIDM-Token")
+            self.send_header("Access-Control-Allow-Methods",
+                             "POST, GET, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers",
+                             "Content-Type, X-CIDM-Token")
             self.send_header("Access-Control-Allow-Private-Network", "true")
             self.send_header("Access-Control-Max-Age", "600")
 
@@ -216,6 +219,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             "stream_type": stream_type,
             "kind": kind or stream_type or "",
             "subtitles": subtitles,
+            "mime": str(data.get("mime") or ""),
         }
         if hasattr(self.server, "signals") and self.server.signals:
             self.server.signals.download_requested.emit(payload)
@@ -260,9 +264,10 @@ class BridgeServer:
         for p in self._ports:
             try:
                 addr = (self._host, p)
-                self._httpd = _BridgeHTTPServer(addr, BridgeHandler, self._signals, token=self._token)
-                self._port = p
-                self._address = addr
+                self._httpd = _BridgeHTTPServer(
+                    addr, BridgeHandler, self._signals, token=self._token)
+                self._port = self._httpd.server_address[1]
+                self._address = (self._host, self._port)
                 last_exc = None
                 break
             except OSError as exc:
@@ -272,16 +277,19 @@ class BridgeServer:
         if self._httpd is None:
             if last_exc is not None:
                 raise last_exc
-            raise OSError(f"Could not bind to any candidate port: {self._ports}")
+            raise OSError(
+                f"Could not bind to any candidate port: {self._ports}")
 
         # Store active port and token in user runtime directory for diagnostics/CLI tools
         try:
             from pathlib import Path
-            appdata = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
+            appdata = os.environ.get("LOCALAPPDATA") or os.environ.get(
+                "APPDATA") or str(Path.home())
             cidm_dir = Path(appdata) / "CIDM"
             cidm_dir.mkdir(parents=True, exist_ok=True)
             port_file = cidm_dir / "bridge_port.json"
-            port_file.write_text(json.dumps({"port": self._port, "host": self._host, "token": self._token}))
+            port_file.write_text(json.dumps(
+                {"port": self._port, "host": self._host, "token": self._token}))
 
             # Also sync token to extension directories so unpacked extension pairs seamlessly
             cfg_data = json.dumps({"token": self._token, "port": self._port})
@@ -310,7 +318,8 @@ class BridgeServer:
         # Clean up runtime port file on shutdown
         try:
             from pathlib import Path
-            appdata = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
+            appdata = os.environ.get("LOCALAPPDATA") or os.environ.get(
+                "APPDATA") or str(Path.home())
             port_file = Path(appdata) / "CIDM" / "bridge_port.json"
             if port_file.is_file():
                 port_file.unlink(missing_ok=True)

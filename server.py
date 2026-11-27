@@ -216,6 +216,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             "stream_type": stream_type,
             "kind": kind or stream_type or "",
             "subtitles": subtitles,
+            "mime": str(data.get("mime") or ""),
         }
         if hasattr(self.server, "signals") and self.server.signals:
             self.server.signals.download_requested.emit(payload)
@@ -261,8 +262,8 @@ class BridgeServer:
             try:
                 addr = (self._host, p)
                 self._httpd = _BridgeHTTPServer(addr, BridgeHandler, self._signals, token=self._token)
-                self._port = p
-                self._address = addr
+                self._port = self._httpd.server_address[1]
+                self._address = (self._host, self._port)
                 last_exc = None
                 break
             except OSError as exc:

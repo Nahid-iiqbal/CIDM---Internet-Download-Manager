@@ -10,10 +10,12 @@ Features:
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import sys
 import time
+import urllib.parse
 import zipfile
 import tempfile
 import subprocess
@@ -23,7 +25,7 @@ from typing import Optional, Dict, Any, List
 import requests
 from PySide6.QtCore import QObject, QThread, Signal
 
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 GITHUB_REPO = "Nahid-iiqbal/CIDM---Internet-Download-Manager"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_HTML_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -234,7 +236,7 @@ class UpdateDownloadWorker(QThread):
         if not safe_name:
             safe_name = "CIDM_Update.exe"
         dest_path = os.path.abspath(os.path.join(temp_dir, safe_name))
-        if not dest_path.startswith(temp_dir):
+        if os.path.commonpath([temp_dir, dest_path]) != temp_dir:
             dest_path = os.path.join(temp_dir, "CIDM_Update.exe")
 
         headers = {
@@ -337,6 +339,16 @@ def is_installed_app() -> bool:
     return os.path.exists(os.path.join(app_dir, "unins000.exe"))
 
 
+def _safe_extract_zip(zf: zipfile.ZipFile, dest_dir: str) -> None:
+    """Extract ZIP members while guarding against Zip Slip path traversal."""
+    dest_abs = os.path.abspath(dest_dir)
+    for member in zf.infolist():
+        target = os.path.abspath(os.path.join(dest_abs, member.filename))
+        if os.path.commonpath([dest_abs, target]) != dest_abs:
+            raise ValueError(f"Unsafe ZIP entry path: {member.filename}")
+    zf.extractall(dest_abs)
+
+
 def apply_update_and_restart(downloaded_file: str, silent: bool = True) -> bool:
     """Apply the downloaded update file and restart the application."""
     if not os.path.isfile(downloaded_file):
@@ -389,7 +401,7 @@ def apply_update_and_restart(downloaded_file: str, silent: bool = True) -> bool:
             os.makedirs(extract_temp, exist_ok=True)
 
             with zipfile.ZipFile(downloaded_file, "r") as z:
-                z.extractall(extract_temp)
+                _safe_extract_zip(z, extract_temp)
 
             # Check if extracted root contains CIDM/ subfolder or direct files
             source_content_dir = extract_temp

@@ -22,7 +22,7 @@ PRESET_EXTENSIONS = {
     "videos": {".mp4", ".mkv", ".webm", ".avi", ".mov", ".flv", ".wmv", ".m4v", ".m3u8", ".mpd"},
     "audio": {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".wma", ".opus"},
     "documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".rtf", ".odt"},
-    "archives": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".exe", ".msi", ".dmg"},
+    "archives": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".exe", ".msi", ".dmg", ".torrent"},
 }
 
 _ALL_BINARY_EXTENSIONS: Set[str] = {

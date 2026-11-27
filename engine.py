@@ -65,7 +65,8 @@ def write_mark_of_the_web(file_path: str, url: str = "", referer: str = "") -> N
         with open(ads_path, "w", encoding="utf-8") as f:
             f.write(content)
     except Exception:
-        pass  # Non-NTFS drives (FAT32, exFAT) or read-only filesystems do not support streams
+        # Non-NTFS drives (FAT32, exFAT) or read-only filesystems do not support streams
+        pass
 
 
 def protect_secret_string(plain: Optional[str]) -> str:
@@ -80,11 +81,13 @@ def protect_secret_string(plain: Optional[str]) -> str:
         from ctypes import wintypes
 
         class DATA_BLOB(ctypes.Structure):
-            _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+            _fields_ = [("cbData", wintypes.DWORD),
+                        ("pbData", ctypes.POINTER(ctypes.c_char))]
 
         raw = plain.encode("utf-8")
         b_data = ctypes.create_string_buffer(raw)
-        in_blob = DATA_BLOB(len(raw), ctypes.cast(b_data, ctypes.POINTER(ctypes.c_char)))
+        in_blob = DATA_BLOB(len(raw), ctypes.cast(
+            b_data, ctypes.POINTER(ctypes.c_char)))
         out_blob = DATA_BLOB()
         if not ctypes.windll.crypt32.CryptProtectData(ctypes.byref(in_blob), "CIDMCookie", None, None, None, 0, ctypes.byref(out_blob)):
             return plain
@@ -109,11 +112,13 @@ def unprotect_secret_string(cipher: Optional[str]) -> str:
         from ctypes import wintypes
 
         class DATA_BLOB(ctypes.Structure):
-            _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+            _fields_ = [("cbData", wintypes.DWORD),
+                        ("pbData", ctypes.POINTER(ctypes.c_char))]
 
         raw = base64.b64decode(cipher[6:])
         b_data = ctypes.create_string_buffer(raw)
-        in_blob = DATA_BLOB(len(raw), ctypes.cast(b_data, ctypes.POINTER(ctypes.c_char)))
+        in_blob = DATA_BLOB(len(raw), ctypes.cast(
+            b_data, ctypes.POINTER(ctypes.c_char)))
         out_blob = DATA_BLOB()
         if not ctypes.windll.crypt32.CryptUnprotectData(ctypes.byref(in_blob), None, None, None, None, 0, ctypes.byref(out_blob)):
             return ""
@@ -122,6 +127,7 @@ def unprotect_secret_string(cipher: Optional[str]) -> str:
         return res.decode("utf-8", errors="replace")
     except Exception:
         return ""
+
 
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -169,7 +175,8 @@ def find_ffmpeg() -> Optional[str]:
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         p = Path(meipass)
-        candidate_dirs.extend([p, p / "bin", p / "vendor", p / "vendor" / "bin"])
+        candidate_dirs.extend(
+            [p, p / "bin", p / "vendor", p / "vendor" / "bin"])
 
     # Frozen executable directory
     if getattr(sys, "frozen", False):
@@ -418,7 +425,7 @@ GLOBAL_RETRY_ATTEMPTS = 3
 
 CATEGORY_EXTENSIONS = {
     "Videos": {".mp4", ".mkv", ".webm", ".avi", ".mov", ".flv", ".wmv", ".m4v", ".ts", ".m3u8"},
-    "Compressed": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".tgz", ".7zip"},
+    "Compressed": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".tgz", ".7zip", ".torrent"},
     "Programs": {".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm", ".apk", ".bat", ".cmd", ".sh"},
     "Documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".csv", ".rtf", ".epub"},
     "Music": {".mp3", ".m4a", ".flac", ".wav", ".aac", ".ogg", ".wma", ".opus"},
@@ -802,6 +809,8 @@ def is_generic_name(name: Optional[str]) -> bool:
         return True
     s = str(name).strip().lower()
     stem, ext = os.path.splitext(s)
+    if ext == ".torrent":
+        return False
     if stem in ("download", "file", "view", "uc", "open", "index", "export", "stream", "get", "media"):
         return True
     if not ext:
@@ -862,13 +871,17 @@ def normalize_download_url(url: str) -> str:
     u = url.strip()
 
     # Google Drive view/open/uc URLs -> direct download endpoint
-    m = re.search(r"drive\.google\.com/file/d/([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
+    m = re.search(
+        r"drive\.google\.com/file/d/([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
     if not m:
-        m = re.search(r"drive\.google\.com/open\?.*?id=([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
+        m = re.search(
+            r"drive\.google\.com/open\?.*?id=([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
     if not m:
-        m = re.search(r"drive\.google\.com/uc\?.*?id=([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
+        m = re.search(
+            r"drive\.google\.com/uc\?.*?id=([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
     if not m:
-        m = re.search(r"drive\.usercontent\.google\.com/download\?.*?id=([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
+        m = re.search(
+            r"drive\.usercontent\.google\.com/download\?.*?id=([a-zA-Z0-9_-]+)", u, re.IGNORECASE)
     if m:
         file_id = m.group(1)
         return f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t"
@@ -891,7 +904,7 @@ def probe_url(
     """HEAD the URL (following redirects). If HEAD fails or gives no length,
     fall back to a 1-byte ranged GET which also reveals range support."""
     url = normalize_download_url(url)
-    size, ranges, disposition, final_url = 0, False, None, url
+    size, ranges, disposition, final_url, content_type = 0, False, None, url, ""
     head_ok = False
     try:
         r = requests.head(
@@ -908,6 +921,7 @@ def probe_url(
                     "Accept-Ranges", ""
                 ).strip().lower() == "bytes"
                 disposition = r.headers.get("Content-Disposition")
+                content_type = (r.headers.get("Content-Type") or "").lower()
                 final_url = r.url or url
         finally:
             r.close()
@@ -926,6 +940,17 @@ def probe_url(
                 timeout=timeout,
             )
             try:
+                # If server rejects Range header (common on torrent trackers returning 400, 403, 405, 416)
+                if r.status_code in (400, 403, 405, 416):
+                    r.close()
+                    r = requests.get(
+                        url,
+                        headers=build_headers(cookies, user_agent, referer),
+                        stream=True,
+                        allow_redirects=True,
+                        timeout=timeout,
+                    )
+
                 if r.status_code == 206:
                     m = re.match(
                         r"\s*bytes\s+\d+-\d+/(\d+)",
@@ -945,6 +970,7 @@ def probe_url(
                 disposition = disposition or r.headers.get(
                     "Content-Disposition"
                 )
+                content_type = content_type or (r.headers.get("Content-Type") or "").lower()
                 final_url = r.url or final_url
 
                 # Check for Google Drive virus warning HTML confirmation page
@@ -952,20 +978,25 @@ def probe_url(
                     c_type = (r.headers.get("Content-Type") or "").lower()
                     if "text/html" in c_type:
                         try:
-                            chunk = next(r.iter_content(32768), b"").decode("utf-8", errors="ignore")
-                            m_confirm = re.search(r'href="(/uc\?[^"]*confirm=[^"]*)"', chunk) or re.search(r'href="(https://drive\.usercontent\.google\.com/download\?[^"]*confirm=[^"]*)"', chunk)
+                            chunk = next(r.iter_content(32768), b"").decode(
+                                "utf-8", errors="ignore")
+                            m_confirm = re.search(r'href="(/uc\?[^"]*confirm=[^"]*)"', chunk) or re.search(
+                                r'href="(https://drive\.usercontent\.google\.com/download\?[^"]*confirm=[^"]*)"', chunk)
                             if m_confirm:
-                                conf_link = m_confirm.group(1).replace("&amp;", "&")
+                                conf_link = m_confirm.group(
+                                    1).replace("&amp;", "&")
                                 if conf_link.startswith("/"):
                                     conf_link = "https://drive.google.com" + conf_link
                                 return probe_url(conf_link, cookies, user_agent, referer, timeout, _depth + 1)
-                            m_token = re.search(r'name="confirm"\s+value="([^"]+)"', chunk) or re.search(r'confirm=([0-9A-Za-z_-]+)', chunk)
+                            m_token = re.search(
+                                r'name="confirm"\s+value="([^"]+)"', chunk) or re.search(r'confirm=([0-9A-Za-z_-]+)', chunk)
                             if m_token:
                                 token = m_token.group(1)
                                 if "confirm=" not in final_url:
                                     confirmed_url = f"{final_url}&confirm={token}"
                                 else:
-                                    confirmed_url = re.sub(r'confirm=[^&]*', f'confirm={token}', final_url)
+                                    confirmed_url = re.sub(
+                                        r'confirm=[^&]*', f'confirm={token}', final_url)
                                 return probe_url(confirmed_url, cookies, user_agent, referer, timeout, _depth + 1)
                         except Exception:
                             pass
@@ -978,6 +1009,16 @@ def probe_url(
     name = sanitize_filename(parse_content_disposition(disposition))
     if not name:
         name = filename_from_url(final_url) or filename_from_url(url)
+
+    # Torrent MIME detection fallback: if response is bittorrent, ensure filename ends in .torrent
+    if any(bt in content_type for bt in ("application/x-bittorrent", "application/x-torrent", "application/torrent")):
+        if not name.lower().endswith(".torrent"):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() in (".php", ".html", ".htm", ".aspx", ".cgi", ".jsp", ".do") or not ext:
+                name = f"{stem or 'download'}.torrent"
+            else:
+                name = f"{name}.torrent"
+
     return ProbeResult(size, bool(ranges and size > 0), name, final_url)
 
 
@@ -1110,7 +1151,11 @@ class DownloadTask:
     # ----- public control --------------------------------------------------- #
     @property
     def path(self) -> str:
-        return os.path.join(self.save_dir, self.filename)
+        return os.path.join(self.save_dir, self.filename or "")
+
+    @property
+    def dest_path(self) -> str:
+        return self.path
 
     @property
     def is_active(self) -> bool:
@@ -1161,6 +1206,12 @@ class DownloadTask:
         if self.status in (Status.COMPLETED, Status.CANCELLED):
             return
         self._cancel_flag.set()
+        with self._lock:
+            for resp in list(getattr(self, "_active_responses", [])):
+                try:
+                    resp.close()
+                except Exception:
+                    pass
         t = self._thread
         if t is not None and t.is_alive():
             self.status = Status.CANCELLED  # worker thread performs the cleanup
@@ -1737,7 +1788,7 @@ class DownloadTask:
                 return
             if not self._probed:
                 # If we have an existing state file and partial file on disk, load state directly
-                if self.filename and self.file_size > 0 and self._load_state():
+                if self.filename and (self.file_size or 0) > 0 and self._load_state():
                     self._probed = True
                 else:
                     if self._should_stop():
@@ -1775,11 +1826,12 @@ class DownloadTask:
                     if usage.free < (needed + 50 * 1024 * 1024):
                         free_mb = usage.free / (1024 * 1024)
                         needed_mb = needed / (1024 * 1024)
-                        self._fail(f"Not enough disk space (need {needed_mb:.1f} MB, {free_mb:.1f} MB free)")
+                        self._fail(
+                            f"Not enough disk space (need {needed_mb:.1f} MB, {free_mb:.1f} MB free)")
                         return
                 except Exception:
                     pass
-            if self.supports_ranges and self.file_size > 0:
+            if self.supports_ranges and (self.file_size or 0) > 0:
                 self._run_segmented()
             else:
                 self._run_single()
@@ -1870,7 +1922,8 @@ class DownloadTask:
         pending = [
             i for i, s in enumerate(self.segments) if s["pos"] <= s["end"]
         ]
-        worker_count = max(1, min(self.threads, len(pending))) if pending else 1
+        worker_count = max(
+            1, min(self.threads, len(pending))) if pending else 1
         executor = ThreadPoolExecutor(
             max_workers=worker_count, thread_name_prefix=f"seg{self.id}"
         )
@@ -1896,9 +1949,15 @@ class DownloadTask:
             self._close_file()
             self._silent_remove(self._state_path())
             self.speed = 0.0
-            self._process_subtitles()
+            try:
+                self._process_subtitles()
+            except Exception:
+                pass
             self.status = Status.COMPLETED
-            write_mark_of_the_web(self.dest_path, self.url, self.referer)
+            try:
+                write_mark_of_the_web(self.path, self.url, self.referer)
+            except Exception:
+                pass
         elif self._abort_flag.is_set():
             self._save_state()
             self._close_file()
@@ -2098,7 +2157,7 @@ class DownloadTask:
             self.segments = [
                 {
                     "start": 0,
-                    "end": self.file_size - 1 if self.file_size > 0 else -1,
+                    "end": (self.file_size - 1) if (self.file_size or 0) > 0 else -1,
                     "pos": start_pos,
                 }
             ]
@@ -2122,9 +2181,15 @@ class DownloadTask:
             self._finish_cancel()
         elif self._single_done:
             self._close_file()
-            self._process_subtitles()
+            try:
+                self._process_subtitles()
+            except Exception:
+                pass
             self.status = Status.COMPLETED
-            write_mark_of_the_web(self.dest_path, self.url, self.referer)
+            try:
+                write_mark_of_the_web(self.path, self.url, self.referer)
+            except Exception:
+                pass
         elif self._abort_flag.is_set():
             self._close_file()
             self.status = Status.ERROR
@@ -2134,100 +2199,119 @@ class DownloadTask:
 
     def _single_worker(self) -> None:
         retries = 0
-        while not self._should_stop():
-            try:
-                with self._lock:
-                    pos = self.downloaded
-                req_headers = build_headers(
-                    self.cookies, self.user_agent, self.referer
-                )
-                if pos > 0:
-                    req_headers["Range"] = f"bytes={pos}-"
-
-                resp = requests.get(
-                    self.url,
-                    headers=req_headers,
-                    stream=True,
-                    allow_redirects=True,
-                    timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
-                )
-                with self._lock:
-                    self._active_responses.add(resp)
+        routes = self._build_routes()
+        route = routes[0] if routes else {"source_ip": None, "proxy": None, "label": "Default"}
+        session = create_bound_session(
+            source_ip=route.get("source_ip"),
+            proxy=route.get("proxy"),
+        )
+        try:
+            while not self._should_stop():
                 try:
-                    code = resp.status_code
-                    if code in (408, 429) or code >= 500:
-                        raise requests.HTTPError(f"HTTP {code}")
-                    if code >= 400:
-                        raise DownloadError(
-                            f"HTTP {code} {resp.reason or ''}".strip()
-                        )
-                    if pos > 0 and code == 206:
-                        # Server accepted range resumption
-                        self._file.seek(pos)
-                        cr = resp.headers.get("Content-Range", "")
-                        m = re.match(r"\s*bytes\s+\d+-\d+/(\d+)", cr)
-                        if m:
-                            total = int(m.group(1))
-                            with self._lock:
-                                self.file_size = total
-                                self.segments[0]["end"] = total - 1
-                                self.supports_ranges = True
-                    else:
-                        # Full file or server ignored range: start fresh
-                        with self._lock:
-                            self._file.seek(0)
-                            self._file.truncate(0)
-                            self.segments[0]["pos"] = 0
-                            self.downloaded = 0
-                        total = _to_int(resp.headers.get("Content-Length"))
-                        if total > 0:
-                            with self._lock:
-                                self.file_size = total
-                                self.segments[0]["end"] = total - 1
+                    with self._lock:
+                        pos = self.downloaded
+                    req_headers = build_headers(
+                        self.cookies, self.user_agent, self.referer
+                    )
+                    if pos > 0:
+                        req_headers["Range"] = f"bytes={pos}-"
+
+                    resp = session.get(
+                        self.url,
+                        headers=req_headers,
+                        stream=True,
+                        allow_redirects=True,
+                        timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+                    )
+                    with self._lock:
+                        self._active_responses.add(resp)
+                    try:
+                        code = resp.status_code
+                        if code in (408, 429) or code >= 500:
+                            raise requests.HTTPError(f"HTTP {code}")
+                        if code >= 400:
+                            raise DownloadError(
+                                f"HTTP {code} {resp.reason or ''}".strip()
+                            )
+                        if pos > 0 and code == 206:
+                            # Server accepted range resumption
+                            self._file.seek(pos)
+                            cr = resp.headers.get("Content-Range", "")
+                            m = re.match(r"\s*bytes\s+\d+-\d+/(\d+)", cr)
+                            if m:
+                                total = int(m.group(1))
+                                with self._lock:
+                                    self.file_size = total
+                                    self.segments[0]["end"] = total - 1
+                                    self.supports_ranges = True
                         else:
+                            # Full file or server ignored range: start fresh
                             with self._lock:
-                                self.file_size = None
-                                self.segments[0]["end"] = None
-                    for chunk in resp.iter_content(CHUNK_SIZE):
+                                self._file.seek(0)
+                                self._file.truncate(0)
+                                self.segments[0]["pos"] = 0
+                                self.downloaded = 0
+                            total = _to_int(resp.headers.get("Content-Length"))
+                            if total > 0:
+                                with self._lock:
+                                    self.file_size = total
+                                    self.segments[0]["end"] = total - 1
+                            else:
+                                with self._lock:
+                                    self.file_size = 0
+                                    self.segments[0]["end"] = -1
+                        for chunk in resp.iter_content(CHUNK_SIZE):
+                            if self._should_stop():
+                                return
+                            if not chunk:
+                                continue
+                            GLOBAL_RATE_LIMITER.acquire(len(chunk))
+                            with self._lock:
+                                self._file.write(chunk)
+                                self.segments[0]["pos"] += len(chunk)
+                                self.downloaded += len(chunk)
                         if self._should_stop():
                             return
-                        if not chunk:
-                            continue
-                        GLOBAL_RATE_LIMITER.acquire(len(chunk))
                         with self._lock:
-                            self._file.write(chunk)
-                            self.segments[0]["pos"] += len(chunk)
-                            self.downloaded += len(chunk)
-                    if self._should_stop():
+                            if (self.file_size or 0) > 0 and self.downloaded < self.file_size:
+                                raise requests.ConnectionError(
+                                    "Connection closed early"
+                                )
+                            self.file_size = self.downloaded
+                            self.segments[0]["end"] = self.downloaded - 1
+                            self._file.flush()
+                        self._single_done = True
                         return
-                    with self._lock:
-                        if self.file_size > 0 and self.downloaded < self.file_size:
-                            raise requests.ConnectionError(
-                                "Connection closed early"
-                            )
-                        self.file_size = self.downloaded
-                        self.segments[0]["end"] = self.downloaded - 1
-                        self._file.flush()
-                    self._single_done = True
+                    finally:
+                        with self._lock:
+                            self._active_responses.discard(resp)
+                        resp.close()
+                except DownloadError as exc:
+                    self._fail(str(exc))
                     return
-                finally:
-                    with self._lock:
-                        self._active_responses.discard(resp)
-                    resp.close()
-            except DownloadError as exc:
-                self._fail(str(exc))
-                return
-            except requests.RequestException:
-                retries += 1
-                if retries > MAX_RETRIES // 2:
-                    self._fail(
-                        "Connection lost and could not be re-established"
-                    )
-                    return
-                self._sleep(min(0.5 * 2**retries, 8.0))
-            except OSError as exc:
-                self._fail(f"Disk error: {exc}")
-                return
+                except (requests.RequestException, OSError) as exc:
+                    if is_bind_or_route_error(exc):
+                        try:
+                            session.close()
+                        except Exception:
+                            pass
+                        session = create_bound_session()
+                        continue
+                    if isinstance(exc, OSError):
+                        self._fail(f"Disk error: {exc}")
+                        return
+                    retries += 1
+                    if retries > MAX_RETRIES // 2:
+                        self._fail(
+                            "Connection lost and could not be re-established"
+                        )
+                        return
+                    self._sleep(min(0.5 * 2**retries, 8.0))
+        finally:
+            try:
+                session.close()
+            except Exception:
+                pass
 
 
 # --------------------------------------------------------------------------- #
@@ -2674,7 +2758,8 @@ class HlsDownloadTask(DownloadTask):
         if cached:
             return cached
         routes = self._build_routes()
-        primary_route = routes[0] if routes else {"source_ip": None, "proxy": None}
+        primary_route = routes[0] if routes else {
+            "source_ip": None, "proxy": None}
         session = create_bound_session(
             source_ip=primary_route.get("source_ip"),
             proxy=primary_route.get("proxy"),
@@ -2682,12 +2767,14 @@ class HlsDownloadTask(DownloadTask):
         try:
             r = session.get(
                 uri,
-                headers=build_headers(self.cookies, self.user_agent, self.referer),
+                headers=build_headers(
+                    self.cookies, self.user_agent, self.referer),
                 allow_redirects=True,
                 timeout=(CONNECT_TIMEOUT, 20),
             )
             if r.status_code >= 400 or len(r.content) != 16:
-                raise DownloadError("Could not fetch the stream's decryption key")
+                raise DownloadError(
+                    "Could not fetch the stream's decryption key")
             content = r.content
         finally:
             session.close()
@@ -2723,7 +2810,9 @@ class HlsDownloadTask(DownloadTask):
         except ValueError as exc:
             raise DownloadError("Corrupt encrypted segment") from exc
         pad = out[-1] if out else 0
-        return out[:-pad] if 1 <= pad <= 16 else out
+        if 1 <= pad <= 16 and len(out) >= pad and out[-pad:] == bytes([pad]) * pad:
+            return out[:-pad]
+        return out
 
     def _merge(self, total: int) -> None:
         self.status = Status.MERGING
@@ -2769,9 +2858,15 @@ class HlsDownloadTask(DownloadTask):
         else:
             os.replace(merging, self.path)
         shutil.rmtree(self.parts_dir, ignore_errors=True)
-        self._process_subtitles()
+        try:
+            self._process_subtitles()
+        except Exception:
+            pass
         self.status = Status.COMPLETED
-        write_mark_of_the_web(self.path, self.url, self.referer)
+        try:
+            write_mark_of_the_web(self.path, self.url, self.referer)
+        except Exception:
+            pass
 
 
 # --------------------------------------------------------------------------- #
@@ -2862,7 +2957,7 @@ def is_media_url(url: str) -> bool:
     # Direct file extensions should not be routed to yt-dlp
     if path.endswith((
         ".zip", ".tar", ".gz", ".7z", ".rar", ".iso", ".exe", ".msi",
-        ".bin", ".dmg", ".pkg", ".pdf", ".docx", ".xlsx", ".apk",
+        ".bin", ".dmg", ".pkg", ".pdf", ".docx", ".xlsx", ".apk", ".torrent",
         ".mp4", ".webm", ".mkv", ".avi", ".mov",
     )):
         return False
@@ -3159,7 +3254,8 @@ class MediaDownloadTask(DownloadTask):
         proxy_pool_include_direct: bool = True,
     ):
         if filename:
-            filename = re.sub(r"(\.f[0-9a-zA-Z_-]+)+(?=\.[^.]+$|$)", "", filename)
+            filename = re.sub(
+                r"(\.f[0-9a-zA-Z_-]+)+(?=\.[^.]+$|$)", "", filename)
             root, ext = os.path.splitext(filename)
             if not ext:
                 default_ext = (
@@ -3230,8 +3326,9 @@ class MediaDownloadTask(DownloadTask):
         with self._lock:
             if total_b > self.downloaded:
                 self.downloaded = total_b
-                if self.file_size > 0:
-                    self.percent_from_hook = min(99.9, (total_b / self.file_size) * 100.0)
+                if (self.file_size or 0) > 0:
+                    self.percent_from_hook = min(
+                        99.9, (total_b / self.file_size) * 100.0)
 
     def _consolidate_chained_parts(self, base_stem: str) -> None:
         """Find any chained part files caused by previous bugs (e.g. .f400.f400.mp4.part)
@@ -3242,7 +3339,8 @@ class MediaDownloadTask(DownloadTask):
             for fname in os.listdir(self.save_dir):
                 if not fname.endswith(".part"):
                     continue
-                m = re.match(r"^(.*?)\.(f\d+)(?:\.f\d+)+(\.[^.]+\.part)$", fname)
+                m = re.match(
+                    r"^(.*?)\.(f\d+)(?:\.f\d+)+(\.[^.]+\.part)$", fname)
                 if m and m.group(1) == base_stem:
                     fmt = m.group(2)
                     ext = m.group(3)
@@ -3250,7 +3348,8 @@ class MediaDownloadTask(DownloadTask):
                     src_path = os.path.join(self.save_dir, fname)
                     dst_path = os.path.join(self.save_dir, target)
                     src_size = os.path.getsize(src_path)
-                    dst_size = os.path.getsize(dst_path) if os.path.exists(dst_path) else 0
+                    dst_size = os.path.getsize(
+                        dst_path) if os.path.exists(dst_path) else 0
                     if src_size > dst_size:
                         try:
                             if os.path.exists(dst_path):
@@ -3310,7 +3409,8 @@ class MediaDownloadTask(DownloadTask):
         task.percent_from_hook = float(d.get("percent", 0.0) or 0.0)
         saved_stem = d.get("media_stem")
         if saved_stem:
-            task._media_base_stem = re.sub(r"(\.f[0-9a-zA-Z_-]+)+$", "", saved_stem)
+            task._media_base_stem = re.sub(
+                r"(\.f[0-9a-zA-Z_-]+)+$", "", saved_stem)
         task.status = Status.PAUSED
         task._reuse_existing = True
         task._file_created = bool(task.filename)
@@ -3540,7 +3640,8 @@ class MediaDownloadTask(DownloadTask):
                     self.media_title = probe.title
                     self.duration = probe.duration
                     if not getattr(self, "_media_base_stem", None):
-                        self._media_base_stem = probe.sanitized_title or sanitize_filename(probe.title) or "media"
+                        self._media_base_stem = probe.sanitized_title or sanitize_filename(
+                            probe.title) or "media"
                     if not self.filename:
                         ext = (
                             "m4a"
@@ -3556,7 +3657,8 @@ class MediaDownloadTask(DownloadTask):
                     if not self.filename:
                         self.filename = "media.mp4"
                     if not getattr(self, "_media_base_stem", None):
-                        self._media_base_stem = os.path.splitext(self.filename)[0]
+                        self._media_base_stem = os.path.splitext(self.filename)[
+                            0]
 
                 # Ensure filename has a valid extension
                 if self.filename:
@@ -3716,19 +3818,26 @@ class MediaDownloadTask(DownloadTask):
             raise DownloadError(f"FFmpeg exited with code {proc.returncode}")
 
         if os.path.exists(output_path):
-            self._process_subtitles()
+            try:
+                self._process_subtitles()
+            except Exception:
+                pass
             with self._lock:
+                self.filename = os.path.basename(output_path)
+                try:
+                    self.file_size = os.path.getsize(output_path)
+                except OSError:
+                    self.file_size = 0
+                self.downloaded = self.file_size
                 self.status = Status.COMPLETED
                 self.speed = 0.0
                 self.eta = 0.0
                 self.percent_from_hook = 100.0
                 self.merge_state = "Completed"
-            if self.filename:
-                write_mark_of_the_web(os.path.join(self.save_dir, self.filename), self.url, self.referer)
-                self.filename = os.path.basename(output_path)
-                self.file_size = os.path.getsize(output_path)
-                self.downloaded = self.file_size
-            write_mark_of_the_web(output_path, self.url, self.referer)
+            try:
+                write_mark_of_the_web(output_path, self.url, self.referer)
+            except Exception:
+                pass
 
     def _run_media(self) -> None:
         try:
@@ -3883,7 +3992,10 @@ class MediaDownloadTask(DownloadTask):
                             self.downloaded = self.file_size
                             break
 
-            self._process_subtitles()
+            try:
+                self._process_subtitles()
+            except Exception:
+                pass
 
             with self._lock:
                 self.status = Status.COMPLETED
@@ -3891,8 +4003,12 @@ class MediaDownloadTask(DownloadTask):
                 self.eta = 0.0
                 self.percent_from_hook = 100.0
                 self.merge_state = "Completed"
-            if self.filename:
-                write_mark_of_the_web(os.path.join(self.save_dir, self.filename), self.url, self.referer)
+            try:
+                if self.filename:
+                    write_mark_of_the_web(os.path.join(
+                        self.save_dir, self.filename), self.url, self.referer)
+            except Exception:
+                pass
 
         except yt_dlp.utils.DownloadError as exc:
             msg = str(exc)
